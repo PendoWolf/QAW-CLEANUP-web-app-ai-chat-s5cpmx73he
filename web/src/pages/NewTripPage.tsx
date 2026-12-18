@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { trackEvent, tripProperties } from "../analytics/pendo";
 import { tripsApi, type NewTrip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -12,6 +13,8 @@ export function NewTripPage() {
     try {
       setError(null);
       await tripsApi.create(trip);
+      // A new trip was saved through the Tripwise API.
+      trackEvent("Trip created", tripProperties(trip));
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);
