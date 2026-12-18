@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { usersApi } from "../api/users";
+import { trackEvent } from "../analytics/pendo";
 import { useAuth } from "../auth/AuthContext";
 
 /** The signed-in user's profile, which they can edit, and the company account they belong to. */
@@ -19,7 +20,15 @@ export function AccountPage() {
     setSaving(true);
     setMessage(null);
     try {
-      updateUser(await usersApi.update(user.id, { name: name.trim(), email: email.trim() }));
+      const saved = await usersApi.update(user.id, { name: name.trim(), email: email.trim() });
+      updateUser(saved);
+      // The profile changes were saved and the session now has the new name and email.
+      trackEvent("Profile saved", {
+        name_changed: saved.name !== user.name,
+        email_changed: saved.email !== user.email,
+        user_role: saved.role,
+        account_plan: account.plan,
+      });
       setMessage("Profile saved.");
     } catch (e) {
       setMessage((e as Error).message);

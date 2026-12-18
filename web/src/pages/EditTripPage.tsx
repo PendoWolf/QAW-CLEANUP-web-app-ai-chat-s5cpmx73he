@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { trackEvent, tripProperties } from "../analytics/pendo";
 import { tripsApi, type NewTrip, type Trip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -21,6 +22,13 @@ export function EditTripPage() {
     try {
       setError(null);
       await tripsApi.update(tripId, changes);
+      // Changes to an existing trip were saved through the Tripwise API.
+      trackEvent("Trip updated", {
+        ...tripProperties(changes),
+        destination_changed: trip !== null && changes.destination !== trip.destination,
+        dates_changed: trip !== null && (changes.startDate !== trip.startDate || changes.endDate !== trip.endDate),
+        travelers_changed: trip !== null && changes.travelers !== trip.travelers,
+      });
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);
